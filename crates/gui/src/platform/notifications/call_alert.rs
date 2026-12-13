@@ -5,7 +5,7 @@ use std::sync::{
 };
 
 pub fn supported() -> bool {
-    cfg!(all(windows, not(test)))
+    cfg!(all(any(windows, target_os = "macos"), not(test)))
 }
 
 pub struct IncomingCallAlert {
