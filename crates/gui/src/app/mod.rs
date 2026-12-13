@@ -686,6 +686,14 @@ pub fn init_app_bindings(cx: &mut gpui::App) {
         KeyBinding::new("escape", CloseOverlay, None),
     ];
     cx.bind_keys(bindings);
+    if cfg!(target_os = "macos") {
+        // Match at Input depth too, ahead of the editor's select-to-start/end.
+        let chats = Some("ChatNavigation || (ChatNavigation > Input)");
+        cx.bind_keys([
+            KeyBinding::new("cmd-shift-up", SelectUp, chats),
+            KeyBinding::new("cmd-shift-down", SelectDown, chats),
+        ]);
+    }
 }
 
 // Action to navigate back to chat list on mobile
@@ -4662,6 +4670,22 @@ impl Render for WhatsAppApp {
         // The card is the one surface the root draws itself, so it is the
         // one the root answers for.
         let call_card = call_overlay.is_some();
+        let root = root.when(
+            connected
+                && !modal_open
+                && !call_card
+                && !self.showing_settings(cx)
+                && self.destination.has_conversations(),
+            |root| {
+                root.key_context("ChatNavigation")
+                    .on_action(cx.listener(|app, _: &SelectUp, window, cx| {
+                        app.select_previous_chat(window, cx);
+                    }))
+                    .on_action(cx.listener(|app, _: &SelectDown, window, cx| {
+                        app.select_next_chat(window, cx);
+                    }))
+            },
+        );
 
         // Above the call card as well as the body: a notice raised by
         // something the call did is about the call, and a card that covered

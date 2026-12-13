@@ -528,6 +528,41 @@ pub(super) mod tests {
         (cx, app)
     }
 
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn command_shift_arrows_switch_chats_from_the_composer(cx: &mut gpui::TestAppContext) {
+        let (mut cx, app) = connected_app_fixture(cx);
+        app.update(&mut cx, |app, cx| {
+            let mut pinned = Chat::new("pinned@example.invalid".into());
+            pinned.pinned_at = Some(chrono::DateTime::UNIX_EPOCH);
+            app.chats.insert(0, Arc::new(pinned));
+            assert_eq!(
+                app.get_chat_list_cache(cx).rows[0].jid,
+                "pinned@example.invalid"
+            );
+            app.invalidate_chat_cache();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        for (key, expected) in [
+            ("shift-up", "peer@example.invalid"),
+            ("cmd-shift-up", "pinned@example.invalid"),
+            ("cmd-shift-up", "pinned@example.invalid"),
+            ("cmd-shift-down", "peer@example.invalid"),
+            ("cmd-shift-down", "peer@example.invalid"),
+        ] {
+            cx.simulate_keystrokes(key);
+            cx.run_until_parked();
+            cx.read(|cx| {
+                assert_eq!(
+                    app.read(cx).selected_chat_jid().as_deref(),
+                    Some(expected),
+                    "{key}"
+                );
+            });
+        }
+    }
+
     #[gpui::test]
     fn destination_switches_preserve_selection_and_never_expose_another_tabs_chat(
         cx: &mut gpui::TestAppContext,
