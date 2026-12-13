@@ -4721,6 +4721,7 @@ impl Render for WhatsAppApp {
                 )
                 .children(offline_banner),
         )
+        .children(crate::opening::overlay(window, cx, modal_open || call_card))
         .children(paste_preview)
         .children(message_delete)
         .children(call_overlay)

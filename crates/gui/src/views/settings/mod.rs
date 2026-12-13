@@ -363,7 +363,7 @@ fn render_versions(metrics: Metrics, cx: &App) -> impl IntoElement + use<> {
                 .flex_row()
                 .items_center()
                 .gap(metrics.space_xs())
-                .child(format!("oxidezap {APP_VERSION}"))
+                .child(format!("PeachsApp · oxidezap {APP_VERSION}"))
                 .children(build_revision().map(|rev| {
                     Link::new("settings-revision")
                         .href(format!("{REPOSITORY}/commit/{rev}"))

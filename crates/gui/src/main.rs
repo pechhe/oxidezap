@@ -21,6 +21,7 @@ mod assets;
 mod components;
 mod emoji;
 mod i18n;
+mod opening;
 mod platform;
 mod responsive;
 mod retained_image;
@@ -79,7 +80,7 @@ fn open_the_window(launch_intent: Option<oxidezap_core::SendIntent>) {
         // Before anything asks for one: a page's text system starts empty and
         // resolving a font it has not been given is a panic, not a fallback.
         crate::platform::fonts(cx);
-        cx.set_app_identity(crate::platform::window_identity::APP_ID, "OxideZap");
+        cx.set_app_identity(crate::platform::window_identity::APP_ID, "PeachsApp");
         gpui_component::init(cx);
         // Reads ~/.config/oxidezap/theme.json over a preset. Cannot fail: a
         // missing or malformed file resolves to the product default and
@@ -87,13 +88,16 @@ fn open_the_window(launch_intent: Option<oxidezap_core::SendIntent>) {
         theme::init(cx);
         init_app_bindings(cx);
         install_menus(cx);
+        if launch_intent.is_none() {
+            opening::start(cx);
+        }
 
         let bounds = Bounds::centered(None, opening_size(cx), cx);
 
         let mut options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(gpui::TitlebarOptions {
-                title: Some(SharedString::from("WhatsApp")),
+                title: Some(SharedString::from("PeachsApp")),
                 ..Default::default()
             }),
             ..Default::default()
@@ -207,10 +211,10 @@ fn install_menus(cx: &mut App) {
     )
     .expect("valid application shortcut")]);
     cx.set_menus(vec![
-        Menu::new("OxideZap").items([
+        Menu::new("PeachsApp").items([
             MenuItem::action("Settings…", crate::app::OpenSettings),
             MenuItem::separator(),
-            MenuItem::action("Quit OxideZap", crate::app::Quit),
+            MenuItem::action("Quit PeachsApp", crate::app::Quit),
         ]),
         Menu::new("Edit").items([
             MenuItem::os_action("Cut", Cut, OsAction::Cut),
