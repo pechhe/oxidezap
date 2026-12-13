@@ -493,7 +493,7 @@ impl Render for InputAreaView {
             .justify_center()
             .py(metrics.space_sm())
             .px(metrics.space_xl())
-            .bg(cx.theme().background)
+            .bg(cx.theme().sidebar)
             .border_t_1()
             .border_color(cx.theme().border)
             .children(self.editing.then(|| {

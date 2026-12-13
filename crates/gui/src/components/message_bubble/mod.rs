@@ -273,15 +273,13 @@ pub fn render_message_bubble(
                         .overflow_hidden()
                         .px(metrics.bubble_padding_x())
                         .py(metrics.bubble_padding_y())
-                        // Asymmetric corners: the tight one marks the side the
-                        // message came from, so authorship survives even when
-                        // the two bubble colours are close.
-                        .rounded(metrics.radius_lg())
-                        .map(|el| {
+                        // Only the first bubble in a run points to its author.
+                        .rounded(metrics.radius_md())
+                        .when(props.starts_run, |el| {
                             if is_from_me {
-                                el.rounded_br(metrics.radius_bubble_tail())
+                                el.rounded_tr(metrics.radius_bubble_tail())
                             } else {
-                                el.rounded_bl(metrics.radius_bubble_tail())
+                                el.rounded_tl(metrics.radius_bubble_tail())
                             }
                         })
                         .bg(bubble_bg)
@@ -642,7 +640,6 @@ fn render_meta(
         }))
         .child(
             div()
-                .font_family(cx.theme().mono_font_family.clone())
                 .text_size(metrics.text_micro())
                 .text_color(colour)
                 .child(time),

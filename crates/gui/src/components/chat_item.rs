@@ -154,7 +154,11 @@ fn render_name_row(
                 } else {
                     cx.theme().foreground
                 })
-                .font_weight(gpui::FontWeight::MEDIUM)
+                .font_weight(if has_unread {
+                    gpui::FontWeight::SEMIBOLD
+                } else {
+                    gpui::FontWeight::MEDIUM
+                })
                 .children(row.disambiguator.as_ref().map(|ordinal| {
                     div()
                         .flex_shrink_0()
@@ -196,7 +200,6 @@ fn render_name_row(
         .children(row.timestamp.map(|timestamp| {
             div()
                 .flex_shrink_0()
-                .font_family(cx.theme().mono_font_family.clone())
                 .text_size(metrics.text_meta())
                 // The time joins the badge in saying "something is waiting
                 // here", so the two agree rather than competing.
@@ -346,7 +349,7 @@ fn render_unread(
             .py(metrics.space_xxs())
             .line_height(gpui::relative(1.0))
             .px(metrics.space_sm())
-            .font_family(cx.theme().mono_font_family.clone())
+            .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_size(metrics.text_meta())
             .text_color(cx.theme().primary_foreground)
             .child(
