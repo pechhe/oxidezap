@@ -427,7 +427,25 @@ fn account(
 fn notifications(metrics: Metrics, cx: &App) -> AnyElement {
     group(
         label(crate::tr!(Notifications), metrics, cx),
-        pending(crate::tr!(NotificationsGuidance), metrics, cx),
+        {
+            let pane = div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(metrics.space_lg())
+                .child(pending(crate::tr!(NotificationsGuidance), metrics, cx));
+            #[cfg(target_os = "macos")]
+            let pane = pane.child(
+                Button::new("test-notification")
+                    .outline()
+                    .label(match crate::i18n::Language::current() {
+                        crate::i18n::Language::English => "Test notification",
+                        crate::i18n::Language::Portuguese => "Testar notificação",
+                    })
+                    .on_click(|_, _, cx| crate::platform::notifications::peach::demo(cx)),
+            );
+            pane
+        },
         metrics,
     )
     .into_any_element()

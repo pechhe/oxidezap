@@ -159,9 +159,23 @@ define_class!(
     }
 );
 
+const DEMO: &str = "peach-demo";
+pub(crate) fn demo(cx: &mut App) {
+    for line in [
+        "Alex: Coffee tomorrow?",
+        "Sam: 10 works for me",
+        "Alex: Try Reply — this is a local test.",
+    ] {
+        enqueue(DEMO, "Weekend plans · Test", line, "demo", || None, cx);
+    }
+}
+
 pub(crate) fn install(view: WeakEntity<WhatsAppApp>, window: AnyWindowHandle, cx: &mut App) {
     if NSBundle::mainBundle().bundleIdentifier().is_none() {
         return;
+    }
+    if std::env::var_os("PEACHSAPP_TEST_NOTIFICATION").is_some() {
+        demo(cx);
     }
     let center = UNUserNotificationCenter::currentNotificationCenter();
     let s = NSString::from_str;
@@ -193,6 +207,18 @@ pub(crate) fn install(view: WeakEntity<WhatsAppApp>, window: AnyWindowHandle, cx
         while let Some((key, action)) = rx.recv().await {
             cx.update(|cx| {
                 cx.dismiss_system_notification(&key);
+                // Never resolve test actions against a WhatsApp conversation.
+                if key.starts_with("peach-demo/") {
+                    if matches!(action, Action::Reply(_)) {
+                        super::show_notification_with_avatar(
+                            DEMO,
+                            "PeachsApp · Test",
+                            "Reply received locally. Nothing was sent.",
+                            || None,
+                        );
+                    }
+                    return;
+                }
                 let tag = key
                     .strip_prefix("oxidezap-chat-")
                     .and_then(|_| key.split_once('/'))
