@@ -1,0 +1,55 @@
+#!/bin/bash
+# Build an app without touching a running installation or pairing.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(uname -s) == Darwin ]]
+profile=${1:-release}
+case "$profile" in
+  release) flags=(--release) ;;
+  debug) flags=(--profile dev); export CARGO_PROFILE_DEV_DEBUG=0 ;;
+  *) echo 'Usage: peach/mac [release|debug]' >&2; exit 1 ;;
+esac
+if command -v rustup >/dev/null; then
+  toolchain=$(dirname "$(dirname "$(rustup which cargo)")")
+  export PATH="$toolchain/bin:$PATH"
+  export DYLD_FALLBACK_LIBRARY_PATH="$toolchain/lib:${DYLD_FALLBACK_LIBRARY_PATH:-/usr/local/lib:/usr/lib}"
+fi
+export CARGO_NET_GIT_FETCH_WITH_CLI=true
+cargo build --locked "${flags[@]}" --bin oxidezap --bin oxidezapd --bin oxidezap-cli
+out="${CARGO_TARGET_DIR:-target}/$profile"
+stage=$(mktemp -d "$out/peach.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+app="$stage/Oxidezap.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$stage/icon.iconset"
+for exe in oxidezap oxidezapd oxidezap-cli; do
+  cp "$out/$exe" "$app/Contents/MacOS/"
+done
+python3 - "$app/Contents/Info.plist" <<'PY'
+import plistlib, sys, subprocess, json
+with open("crates/daemon/oxidezapd.plist","rb") as f:
+    daemon = plistlib.load(f)
+meta = json.loads(subprocess.check_output(["cargo","metadata","--locked","--no-deps","--format-version","1"]))
+version = next(p["version"] for p in meta["packages"] if p["name"]=="oxidezap-gui")
+info = dict(CFBundleExecutable="oxidezap",CFBundleIdentifier="org.oxidezap.client",
+            CFBundleName="Oxidezap",CFBundleDisplayName="Oxidezap",CFBundlePackageType="APPL",
+            CFBundleShortVersionString=version,CFBundleIconFile="icon.icns",NSHighResolutionCapable=True)
+for key in ["NSCameraUsageDescription","NSMicrophoneUsageDescription"]:
+    info[key] = daemon[key]
+with open(sys.argv[1],"wb") as f:
+    plistlib.dump(info,f)
+PY
+for size in 16 32 128 256 512; do
+  for scale in 1 2; do
+    suffix=""
+    if [[ $scale == 2 ]]; then suffix="@2x"; fi
+    sips -z "$((size*scale))" "$((size*scale))" packaging/linux/org.oxidezap.client.local.png \
+      --out "$stage/icon.iconset/icon_${size}x${size}${suffix}.png" >/dev/null
+  done
+done
+iconutil -c icns "$stage/icon.iconset" -o "$app/Contents/Resources/icon.icns"
+codesign --force --sign - "$app"
+codesign --verify --deep --strict "$app"
+# Leave earlier builds alone; macOS may still have them mapped.
+dest=$(mktemp -d "$out/preview.XXXXXX")
+mv "$app" "$dest/"
+echo "$dest/Oxidezap.app"
