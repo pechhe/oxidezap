@@ -1,0 +1,26 @@
+#!/bin/bash
+# Run from the peach checkout. Never publish, rewind or force-push.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(git branch --show-current) == peach && -z $(git status --porcelain) ]] || {
+  echo 'Start on a clean peach branch.' >&2; exit 1
+}
+url=https://github.com/oxidezap/client.git
+if ! git remote get-url upstream >/dev/null 2>&1; then
+  git remote add upstream "$url"
+fi
+case $(git remote get-url upstream) in
+  "$url"|git@github.com:oxidezap/client.git) ;;
+  *) echo 'Check the upstream remote before merging.' >&2; exit 1 ;;
+esac
+git remote set-url --push upstream DISABLED
+git config remote.pushDefault origin
+git config rerere.enabled true
+git fetch upstream main
+git log --oneline HEAD..upstream/main
+if [[ ${1:-} == --check ]]; then
+  git merge-tree --write-tree HEAD upstream/main
+  exit
+fi
+[[ $# == 0 ]] || { echo 'Usage: peach/sync [--check]' >&2; exit 1; }
+git merge --no-edit upstream/main
