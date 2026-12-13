@@ -22,6 +22,7 @@ stage=$(mktemp -d "$out/peach.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/PeachsApp.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$stage/icon.iconset"
+cp peach/Felt.wav "$app/Contents/Resources/"
 for exe in oxidezap oxidezapd oxidezap-cli; do
   cp "$out/$exe" "$app/Contents/MacOS/"
 done

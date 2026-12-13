@@ -6,6 +6,8 @@
 //! making the first incoming message race the macOS permission sheet.
 
 pub mod call_alert;
+#[cfg(target_os = "macos")]
+pub(crate) mod peach;
 
 /// Ask the operating system for notification authorization when it has one.
 pub fn request_authorization() {
@@ -76,7 +78,7 @@ mod imp {
     use objc2_user_notifications::{
         UNAuthorizationOptions, UNAuthorizationStatus, UNMutableNotificationContent,
         UNNotificationAttachment, UNNotificationRequest, UNNotificationSettings,
-        UNNotificationSound, UNUserNotificationCenter,
+        UNUserNotificationCenter,
     };
     use portable_atomic::{AtomicU64, Ordering};
 
@@ -97,6 +99,11 @@ mod imp {
         let mut states = states
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        // Bursts use unique request IDs. Retain lanes while a worker or
+        // attachment retry still holds a reference.
+        if states.len() >= 256 {
+            states.retain(|_, state| Arc::strong_count(&state.lane) > 1);
+        }
         let state = states.entry(tag.to_string()).or_insert_with(|| TagState {
             generation: 0,
             lane: Arc::new(Mutex::new(())),
@@ -123,7 +130,9 @@ mod imp {
         std::future::pending().await
     }
 
-    pub(super) fn clear_notifications() {}
+    pub(super) fn clear_notifications() {
+        super::peach::clear();
+    }
     pub(super) fn request_gesture_authorization() {}
 
     pub(super) fn request_authorization() {
@@ -234,8 +243,7 @@ mod imp {
         if let Some((image, _)) = &attachment {
             content.setAttachments(&NSArray::from_retained_slice(std::slice::from_ref(image)));
         }
-        content.setSound(Some(&UNNotificationSound::defaultSound()));
-
+        super::peach::configure(&content, tag);
         // A nil trigger delivers immediately. The stable tag has the same
         // replacement semantics as GPUI's notification backend.
         let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
@@ -293,7 +301,7 @@ mod imp {
         let content = UNMutableNotificationContent::new();
         content.setTitle(&NSString::from_str(title));
         content.setBody(&NSString::from_str(body));
-        content.setSound(Some(&UNNotificationSound::defaultSound()));
+        super::peach::configure(&content, tag);
         let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
             &NSString::from_str(tag),
             &content,

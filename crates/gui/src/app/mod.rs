@@ -3893,10 +3893,17 @@ impl WhatsAppApp {
         // The native path can include a cached profile image as a content
         // thumbnail. Its reader runs off the UI thread after macOS confirms
         // authorization. Web builds and non-bundle tests stay on GPUI's path.
-        if !crate::platform::show_notification_with_avatar(&tag, &title, &body, move || {
+        let avatar = move || {
             let key = avatar_key.as_deref()?;
             media_cache.as_ref()?.read(key).ok()
-        }) {
+        };
+        #[cfg(target_os = "macos")]
+        let accepted = crate::platform::notifications::peach::enqueue(
+            &tag, &title, &body, message_id, avatar, cx,
+        );
+        #[cfg(not(target_os = "macos"))]
+        let accepted = crate::platform::show_notification_with_avatar(&tag, &title, &body, avatar);
+        if !accepted {
             cx.show_system_notification(SystemNotification {
                 tag: tag.into(),
                 title: title.into(),
@@ -3904,6 +3911,40 @@ impl WhatsAppApp {
                 actions: Vec::new(),
             });
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn message_action(
+        &mut self,
+        tag: &str,
+        id: String,
+        reply: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(jid) = notification_chat_jid(&self.chats, tag) else {
+            return false;
+        };
+        let latest = self
+            .find_chat(&jid)
+            .and_then(|chat| newest_shared_message(chat))
+            .as_ref()
+            == Some(&id);
+        if let Some(text) = reply
+            && !self.send_text_to(&jid, text, None, cx)
+        {
+            return false;
+        }
+        let Some(client) = &self.client else {
+            return false;
+        };
+        client.mark_chat_read(&jid, Some(id));
+        if latest && let Some(chat) = self.find_chat_mut(&jid) {
+            chat.mark_as_read();
+            self.invalidate_chat_cache();
+            self.invalidate_message_cache(&jid, cx);
+            cx.notify();
+        }
+        true
     }
 
     /// Give notification responses a handle that remains usable after the

@@ -145,6 +145,12 @@ fn open_the_window(launch_intent: Option<oxidezap_core::SendIntent>) {
             // center and installs its response delegate. Ask only after
             // that delegate exists, and before the session can deliver an
             // incoming message.
+            #[cfg(target_os = "macos")]
+            crate::platform::notifications::peach::install(
+                view.downgrade(),
+                app_notification_window,
+                cx,
+            );
             crate::platform::request_notification_authorization();
             // The theme file is watched for the window's whole life,
             // not for the part of it that is pairing. Armed from the
