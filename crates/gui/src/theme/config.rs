@@ -257,7 +257,7 @@ pub fn config_location() -> Option<String> {
 pub fn load() -> ThemeSettings {
     match prefs::read() {
         Ok(Some(raw)) => parse(&raw),
-        Ok(None) => ThemeSettings::default(),
+        Ok(None) => parse(include_str!("../../../../peach/theme.json")),
         Err(problem) => ThemeSettings {
             problems: vec![problem],
             ..ThemeSettings::default()

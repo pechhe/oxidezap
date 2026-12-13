@@ -1,0 +1,28 @@
+{
+  "extends": "tokyo-night",
+  "density": "compact",
+  "font_size": 15,
+  "colors": {
+    "background": "#0B141A",
+    "sidebar": "#111B21",
+    "secondary": "#202C33",
+    "elevated": "#233138",
+    "foreground": "#E9EDEF",
+    "muted_foreground": "#A9B9C1",
+    "subtle_foreground": "#9AAEB8",
+    "faint_foreground": "#8499A4",
+    "border": "#25343C",
+    "list_hover": "#202C33",
+    "list_active": "#2A3942",
+    "primary": "#25D366",
+    "ring": "#53BDEB",
+    "success": "#25D366",
+    "info": "#53BDEB",
+    "danger": "#FF747C",
+    "warning": "#FFCB70"
+  },
+  "brand": {
+    "message_sent": "#005C4B",
+    "message_received": "#202C33"
+  }
+}
