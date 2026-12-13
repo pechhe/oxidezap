@@ -79,7 +79,7 @@ fn render_preset_card(
     metrics: Metrics,
     cx: &App,
 ) -> impl IntoElement + use<> {
-    let palette = preset.palette();
+    let palette = preset.for_appearance(cx.window_appearance());
 
     // A card, but a command: choosing a preset applies it. As a `div` these
     // were the one settings control a keyboard could not reach, which is a

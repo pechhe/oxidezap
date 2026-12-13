@@ -104,6 +104,7 @@ fn open_the_window(launch_intent: Option<oxidezap_core::SendIntent>) {
         };
         crate::platform::window_identity::apply(&mut options, cx);
         if let Err(error) = cx.open_window(options, |window, cx| {
+            theme::follow_system(window);
             let view = cx.new(WhatsAppApp::new);
             // However the app ends — close button, Cmd-Q, the menu — the
             // daemon goes with it unless the person chose otherwise.

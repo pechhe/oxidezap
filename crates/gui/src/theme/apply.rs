@@ -10,7 +10,7 @@
 use gpui::{App, Hsla, px, rgb};
 use gpui_component::theme::{Theme, ThemeMode};
 
-use super::config::ThemeSettings;
+use super::ProductTheme;
 use super::palette::{Palette, Rgb};
 
 fn hsla(colour: Rgb) -> Hsla {
@@ -24,8 +24,11 @@ fn hsla(colour: Rgb) -> Hsla {
 /// follow. Call `window.refresh()` afterwards when reapplying to a live
 /// window — the base font is the rem reference and existing frames are laid
 /// out against the old one.
-pub fn apply(settings: &ThemeSettings, rem_size: f32, cx: &mut App) {
-    let mode = if settings.preset.is_dark() {
+pub fn apply(settings: &ProductTheme, rem_size: f32, cx: &mut App) {
+    let mode = if settings.preset.is_dark()
+        && !(settings.preset == super::Preset::Peach
+            && settings.palette.background.luminance() > 0.5)
+    {
         ThemeMode::Dark
     } else {
         ThemeMode::Light

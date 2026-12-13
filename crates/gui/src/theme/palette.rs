@@ -233,11 +233,13 @@ pub enum Preset {
     TokyoNight,
     TokyoNightStorm,
     TokyoNightLight,
+    Peach,
 }
 
 impl Preset {
     /// Every preset, in the order Settings offers them.
-    pub const ALL: [Self; 3] = [
+    pub const ALL: [Self; 4] = [
+        Self::Peach,
         Self::TokyoNight,
         Self::TokyoNightStorm,
         Self::TokyoNightLight,
@@ -246,6 +248,7 @@ impl Preset {
     /// The value written to `extends`.
     pub fn id(self) -> &'static str {
         match self {
+            Self::Peach => "peachsapp",
             Self::TokyoNight => "tokyo-night",
             Self::TokyoNightStorm => "tokyo-night-storm",
             Self::TokyoNightLight => "tokyo-night-light",
@@ -254,6 +257,7 @@ impl Preset {
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::Peach => "PeachsApp · Auto",
             Self::TokyoNight => "Tokyo Night",
             Self::TokyoNightStorm => "Tokyo Night Storm",
             Self::TokyoNightLight => "Tokyo Night Light",
@@ -265,8 +269,22 @@ impl Preset {
         !matches!(self, Self::TokyoNightLight)
     }
 
+    pub fn for_appearance(self, appearance: gpui::WindowAppearance) -> Palette {
+        if self == Self::Peach
+            && matches!(
+                appearance,
+                gpui::WindowAppearance::Light | gpui::WindowAppearance::VibrantLight
+            )
+        {
+            PEACH_LIGHT
+        } else {
+            self.palette()
+        }
+    }
+
     pub fn palette(self) -> Palette {
         match self {
+            Self::Peach => PEACH_DARK,
             Self::TokyoNight => TOKYO_NIGHT,
             Self::TokyoNightStorm => TOKYO_NIGHT_STORM,
             Self::TokyoNightLight => TOKYO_NIGHT_LIGHT,
@@ -302,6 +320,52 @@ impl fmt::Display for UnknownPresetError {
 }
 
 impl std::error::Error for UnknownPresetError {}
+
+const PEACH_DARK: Palette = Palette {
+    background: rgb(0x0b141a),
+    sidebar: rgb(0x111b21),
+    secondary: rgb(0x202c33),
+    elevated: rgb(0x233138),
+    foreground: rgb(0xe9edef),
+    muted_foreground: rgb(0xb1c1ca),
+    subtle_foreground: rgb(0x9aaeb8),
+    faint_foreground: rgb(0x8499a4),
+    border: rgb(0x25343c),
+    list_hover: rgb(0x202c33),
+    list_active: rgb(0x2a3942),
+    primary: rgb(0x25d366),
+    ring: rgb(0x53bdeb),
+    success: rgb(0x25d366),
+    info: rgb(0x53bdeb),
+    danger: rgb(0xff747c),
+    warning: rgb(0xffcb70),
+    message_sent: rgb(0x005c4b),
+    message_received: rgb(0x202c33),
+    ..TOKYO_NIGHT
+};
+
+const PEACH_LIGHT: Palette = Palette {
+    background: rgb(0xefeae2),
+    sidebar: rgb(0xffffff),
+    secondary: rgb(0xf0f2f5),
+    elevated: rgb(0xffffff),
+    foreground: rgb(0x111b21),
+    muted_foreground: rgb(0x394b54),
+    subtle_foreground: rgb(0x52636d),
+    faint_foreground: rgb(0x70808a),
+    border: rgb(0xdce3e6),
+    list_hover: rgb(0xf5f6f6),
+    list_active: rgb(0xe2eee9),
+    primary: rgb(0x00634f),
+    ring: rgb(0x00799b),
+    danger: rgb(0xad263a),
+    warning: rgb(0x884600),
+    success: rgb(0x00634f),
+    info: rgb(0x005f82),
+    message_sent: rgb(0xd9fdd3),
+    message_received: rgb(0xffffff),
+    ..TOKYO_NIGHT_LIGHT
+};
 
 const fn rgb(value: u32) -> Rgb {
     Rgb::new(value)
@@ -423,8 +487,11 @@ mod tests {
 
     #[test]
     fn the_chosen_ink_is_always_the_higher_contrast_one() {
-        for preset in Preset::ALL {
-            let p = preset.palette();
+        for (preset, p) in Preset::ALL
+            .map(|preset| (preset, preset.palette()))
+            .into_iter()
+            .chain([(Preset::Peach, PEACH_LIGHT)])
+        {
             for (surface_name, surface) in [
                 ("primary", p.primary),
                 ("background", p.background),
@@ -477,8 +544,11 @@ mod tests {
     #[test]
     fn every_ink_is_legible_on_every_surface() {
         const AA: f32 = AA_TEXT;
-        for preset in Preset::ALL {
-            let p = preset.palette();
+        for (preset, p) in Preset::ALL
+            .map(|preset| (preset, preset.palette()))
+            .into_iter()
+            .chain([(Preset::Peach, PEACH_LIGHT)])
+        {
             let surfaces = [p.background, p.sidebar, p.secondary, p.elevated];
             let inks = [
                 ("foreground", p.foreground, 7.0),
@@ -508,8 +578,11 @@ mod tests {
     /// into one another buys contrast by losing the hierarchy it was for.
     #[test]
     fn the_ink_hierarchy_stays_a_hierarchy() {
-        for preset in Preset::ALL {
-            let p = preset.palette();
+        for (preset, p) in Preset::ALL
+            .map(|preset| (preset, preset.palette()))
+            .into_iter()
+            .chain([(Preset::Peach, PEACH_LIGHT)])
+        {
             let steps = [
                 p.foreground,
                 p.muted_foreground,

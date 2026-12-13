@@ -36,6 +36,7 @@ pub use palette::{Palette, Preset, Rgb};
 /// resolved scale and the provenance Settings needs to explain itself.
 pub struct ProductTheme {
     pub palette: Palette,
+    configured_palette: Palette,
     /// The scale in force: the base font the user asked for, fitted to the
     /// window. Everything drawn reads this one.
     pub metrics: Metrics,
@@ -79,6 +80,7 @@ impl ProductTheme {
             language: settings.language,
             fit,
             palette: settings.palette,
+            configured_palette: settings.palette,
             preset: settings.preset,
             problems: settings.problems,
             location,
@@ -91,7 +93,7 @@ impl ProductTheme {
     pub fn settings(&self) -> ThemeSettings {
         ThemeSettings {
             preset: self.preset,
-            palette: self.palette,
+            palette: self.configured_palette,
             density: self.metrics.density(),
             font_size: self.base_font_size,
             language: self.language,
@@ -163,6 +165,18 @@ pub fn install(settings: ThemeSettings, cx: &mut App) {
     install_resolved(settings, fit, loaded_at, cx);
 }
 
+pub fn follow_system(window: &mut gpui::Window) {
+    window
+        .observe_window_appearance(|window, cx| {
+            let theme = cx.global::<ProductTheme>();
+            if theme.preset == Preset::Peach {
+                install(theme.settings(), cx);
+                window.refresh();
+            }
+        })
+        .detach();
+}
+
 /// Fold a window's size into the design scale.
 ///
 /// The one place a viewport reaches the theme. Called from the root's render
@@ -210,10 +224,12 @@ fn install_resolved(
         crate::i18n::Language::Portuguese => "pt-BR",
     });
     let metrics = Metrics::new(settings.font_size * fit, settings.density);
-    apply::apply(&settings, metrics.rem_size(), cx);
-    cx.set_global(ProductTheme::from_settings(
-        settings, fit, metrics, loaded_at,
-    ));
+    let mut product = ProductTheme::from_settings(settings, fit, metrics, loaded_at);
+    if product.preset == Preset::Peach && product.palette == Preset::Peach.palette() {
+        product.palette = Preset::Peach.for_appearance(cx.window_appearance());
+    }
+    apply::apply(&product, metrics.rem_size(), cx);
+    cx.set_global(product);
 }
 
 /// Whether there is a `theme.json` worth polling at all.

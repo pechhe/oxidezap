@@ -256,13 +256,24 @@ pub fn config_location() -> Option<String> {
 /// unreadable or malformed one is the default plus a problem to show.
 pub fn load() -> ThemeSettings {
     match prefs::read() {
-        Ok(Some(raw)) => parse(&raw),
-        Ok(None) => parse(include_str!("../../../../peach/theme.json")),
+        Ok(Some(raw)) => migrate_peach(parse(&raw)),
+        Ok(None) => migrate_peach(parse(include_str!("../../../../peach/theme.json"))),
         Err(problem) => ThemeSettings {
             problems: vec![problem],
             ..ThemeSettings::default()
         },
     }
+}
+
+// Only adopt the exact old bundled palette. Hand edits remain custom.
+fn migrate_peach(mut settings: ThemeSettings) -> ThemeSettings {
+    if settings.preset == Preset::TokyoNight
+        && settings.palette == parse(include_str!("../../../../peach/theme.json")).palette
+    {
+        settings.palette = Preset::Peach.palette();
+        settings.preset = Preset::Peach;
+    }
+    settings
 }
 
 /// Resolve theme text, so the Settings editor validates exactly what `load`
@@ -312,6 +323,18 @@ pub fn revision() -> Option<prefs::Revision> {
 mod tests {
     use super::*;
     use crate::theme::palette::TOKYO_NIGHT;
+
+    #[test]
+    fn peach_survives_save_and_changes_with_system() {
+        use gpui::WindowAppearance::{Dark, Light};
+        let original = migrate_peach(parse(include_str!("../../../../peach/theme.json")));
+        let saved = parse(&preview(&original));
+        assert_eq!(saved.preset, Preset::Peach);
+        assert_eq!(saved.preset.for_appearance(Dark), original.palette);
+        assert!(saved.preset.for_appearance(Light).background.luminance() > 0.7);
+        assert!(saved.to_file().colors.is_empty());
+        assert!(Preset::ALL.contains(&saved.preset));
+    }
 
     fn resolve(raw: &str) -> ThemeSettings {
         parse(raw)
